@@ -1,0 +1,9 @@
+# Directories to be ignored
+bin/
+build/
+temp/
+database/
+
+# File to be ignored
+*.txt
+

@@ -1,4 +1,4 @@
-# NetBridge Solutions - TCP Implementation
+# Chat Application - TCP Implementation
 
 A multi-client TCP chat server and client implementation in C, supporting real-time messaging, file transfer, and client management.
 
@@ -36,28 +36,26 @@ A multi-client TCP chat server and client implementation in C, supporting real-t
 ## 📁 Project Structure
 
 ```
-tcp_implementation/
-├── server/
-│   ├── Makefile
-│   ├── sample.txt
-│   └── src/
-│       ├── include/
-│       │   └── server.h          # Server header definitions
-│       ├── main.c                # Server entry point
-│       ├── server.c              # Core server functionality
-│       ├── client_handler.c      # Client connection management
-│       └── msg_handler.c         # Message processing logic
-└── client/
-    ├── Makefile
-    ├── sample.txt
-    ├── sample(1).txt
-    └── src/
-        ├── include/
-        │   └── client.h          # Client header definitions
-        ├── main.c                # Client entry point
-        ├── client.c              # Core client functionality
-        ├── sender_receiver.c     # Send/receive thread handlers
-        └── handle_file.c         # File transfer utilities
+Chat_App
+    ├── README.md
+    ├── client
+    │   ├── Makefile
+    │   └── src
+    │       ├── client.c		# Core client functionality
+    │       ├── handle_file.c		# File transfer utilities
+    │       ├── include
+    │       │   └── client.h		# Client header definations
+    │       ├── main.c			# Client entry point
+    │       └── sender_receiver.c	# Send/receive thread handlers
+    └── server
+        ├── Makefile
+        └── src
+            ├── client_handler.c	# Client connection management
+            ├── include
+            │   └── server.h		# Server heade definations
+            ├── main.c			# Server entry point
+            ├── msg_handler.c		# Message processing logic
+            └── server.c		# Core server functionality
 ```
 
 ## 🔧 Requirements
@@ -74,7 +72,7 @@ tcp_implementation/
 
 ### 1. Clone or Download the Project
 ```bash
-cd ~/NetBridge_Solutions/tcp_implementation
+cd ~/NetBridge_Solutions/Chat_App
 ```
 
 ### 2. Build the Server
@@ -183,9 +181,9 @@ Server: Good Bye, 166967_Arpit.
          │
     ┌────▼────────────────────────┐
     │     Client Manager          │
-    │  ┌─────┐ ┌─────┐ ┌─────┐   │
-    │  │ C1  │ │ C2  │ │ C3  │   │
-    │  └─────┘ └─────┘ └─────┘   │
+    │  ┌─────┐ ┌─────┐ ┌─────┐    │
+    │  │ C1  │ │ C2  │ │ C3  │    │
+    │  └─────┘ └─────┘ └─────┘    │
     └─────────────────────────────┘
          │
     ┌────▼────┐
