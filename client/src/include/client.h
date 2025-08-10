@@ -22,6 +22,7 @@
 #define GOODBYE "Good Bye"
 #define GET_FILE "/file"
 #define END_FILE "/endfile"
+#define QUIT "/quit"
 
 int start_client();
 

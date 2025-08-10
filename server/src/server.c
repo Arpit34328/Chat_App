@@ -1,5 +1,3 @@
-
-
 /*
  * File Name: server.c
  * Author Name: Arpit Patel
@@ -140,6 +138,14 @@ int start_server() {
                                 if (valread > 0) {
                                         buffer[valread] = '\0';
 
+                                        // Check if client is in file sending state
+                                        if (client_set[i - 1].state == CLIENT_SENDING_FILE) {
+                                                // Handle file data transfer
+                                                handle_file_data_transfer(i - 1);
+                                                client_set[i - 1].state = CLIENT_IDLE;
+                                                continue;
+                                        }
+
                                         input_parser(buffer, client_set[i - 1].msg_info);
 
                                         switch(client_set[i - 1].msg_info->command_type) {
@@ -151,6 +157,7 @@ int start_server() {
                                                         break;
                                                 case FILE_SEND:
                                                         transfer_file(i - 1);
+                                                        client_set[i - 1].state = CLIENT_SENDING_FILE;
                                                         break;
                                                 case LIST:
                                                         list_clients(i - 1);

@@ -1,4 +1,3 @@
-
 /*
  * File Name: client_handler.c
  * Author Name: Arpit Patel
@@ -46,6 +45,7 @@ void init_client() {
                 client_set[index].fd = -1;
                 client_set[index].ip = 0;
                 client_set[index].port = 0;
+                client_set[index].state = CLIENT_IDLE;
                 memset(client_set[index].username, 0, USERNAME_SIZE);
 
                 client_set[index].msg_info = malloc(sizeof(MsgInfo));
@@ -60,6 +60,7 @@ int add_client(int index, const char* username, int client_fd, struct sockaddr_i
                 client_set[index].fd = client_fd;
                 client_set[index].ip = client_addr.sin_addr.s_addr;
                 client_set[index].port = client_addr.sin_port;
+                client_set[index].state = CLIENT_IDLE;
                 strncpy(client_set[index].username, username, USERNAME_SIZE - 1);
                 client_set[index].username[USERNAME_SIZE - 1] = '\0';
                 client_counter++;
@@ -71,116 +72,115 @@ int add_client(int index, const char* username, int client_fd, struct sockaddr_i
 
 int remove_client(int index) {
 
-	if (index >= 0 && index < MAX_CLIENTS && client_counter > 0 && client_set[index].fd != -1) {
-		printf("Client [%s] disconnected. \n\n", client_set[index].username);
-		if (client_set[index].msg_info) {
-			init_msgInfo(client_set[index].msg_info);
-		}
+        if (index >= 0 && index < MAX_CLIENTS && client_counter > 0 && client_set[index].fd != -1) {
+                printf("Client [%s] disconnected. \n\n", client_set[index].username);
+                if (client_set[index].msg_info) {
+                        init_msgInfo(client_set[index].msg_info);
+                }
 
-		client_set[index].fd = -1;
-		client_set[index].ip = -1;
-		client_set[index].port = -1;
-		memset(client_set[index].username, 0, USERNAME_SIZE);
-		client_counter--;
-		printf("************* Total clients: %d *************\n\n", client_counter);
-		return 1;
-	}
+                client_set[index].fd = -1;
+                client_set[index].ip = -1;
+                client_set[index].port = -1;
+                client_set[index].state = CLIENT_IDLE;
+                memset(client_set[index].username, 0, USERNAME_SIZE);
+                client_counter--;
+                printf("************* Total clients: %d *************\n\n", client_counter);
+                return 1;
+        }
 
-	return 0;
+        return 0;
 
 }
 
 int get_current_clients(char* client_list, int current_client) {
 
-	int found = 0;
-	char* temp = client_list;
-	
-	for (int index = 0; index < MAX_CLIENTS; index++) {
-		if ((client_set[index].fd != -1) && (strcmp(client_set[index].username, client_set[current_client].username) != 0)) {
-			int username_len = strlen(client_set[index].username);
-			strncpy(temp, client_set[index].username, username_len);
-			temp += username_len;
-			*temp = '\n';
-			temp++;
-			found = 1;
-		}
-	}
+        int found = 0;
+        char* temp = client_list;
 
-	if (found) {
-		temp --;
-		*temp = '\0';
-		/*
-		int len = strlen(client_list);
-		temp = client_list;
-		temp += len - 1;
-		*temp = '\0';
-		*/
-	}
+        for (int index = 0; index < MAX_CLIENTS; index++) {
+                if ((client_set[index].fd != -1) && (strcmp(client_set[index].username, client_set[current_client].username) != 0)) {
+                        int username_len = strlen(client_set[index].username);
+                        strncpy(temp, client_set[index].username, username_len);
+                        temp += username_len;
+                        *temp = '\n';
+                        temp++;
+                        found = 1;
+                }
+        }
 
-	return found;
+        if (found) {
+                temp --;
+                *temp = '\0';
+                /*
+                int len = strlen(client_list);
+                temp = client_list;
+                temp += len - 1;
+                *temp = '\0';
+                */
+        }
+
+        return found;
 
 }
 
 void input_parser(const char *input, MsgInfo *msg_info) {
 
-	char buffer[DATA_SIZE];
-	strncpy(buffer, input, DATA_SIZE - 1);
-	buffer[DATA_SIZE - 1] = '\0';
+        char buffer[DATA_SIZE];
+        strncpy(buffer, input, DATA_SIZE - 1);
+        buffer[DATA_SIZE - 1] = '\0';
 
-	init_msgInfo(msg_info);
+        init_msgInfo(msg_info);
 
-	if (buffer[0] != '/') {
+        if (buffer[0] != '/') {
 
-		msg_info->command_type = BROADCAST;
-		strncpy(msg_info->data, buffer, strlen(buffer));
-		msg_info->data[DATA_SIZE - 1] = '\0';
-		msg_info->data[strcspn(msg_info->data, "\n")] = '\0';
+                msg_info->command_type = BROADCAST;
+                strncpy(msg_info->data, buffer, strlen(buffer));
+                msg_info->data[DATA_SIZE - 1] = '\0';
+                msg_info->data[strcspn(msg_info->data, "\n")] = '\0';
 
-	}
+        }
 
-	else {
+        else {
 
-		char *command = strtok(buffer, " ");
-		if (strncmp(command, "/msg", 4) == 0) {
-			msg_info->command_type = MSG;
-			char *user = strtok(NULL, " ");
-			char *text = strtok(NULL, "");
+                char *command = strtok(buffer, " ");
+                if (strncmp(command, "/msg", 4) == 0) {
+                        msg_info->command_type = MSG;
+                        char *user = strtok(NULL, " ");
+                        char *text = strtok(NULL, "");
 
-			if (user) {
-				strncpy(msg_info->user_name, user, USERNAME_SIZE - 1);
-				msg_info->user_name[USERNAME_SIZE - 1] = '\0';
-			}
-			if (text) {
-				strncpy(msg_info->data, text, DATA_SIZE - 1);
-				msg_info->data[DATA_SIZE - 1] = '\0';
-				msg_info->data[strcspn(msg_info->data, "\n")] = '\0';
-			}
-		}
-		else if (strncmp(command, "/file", 5) == 0) {
-			msg_info->command_type = FILE_SEND;
-			char *user = strtok(NULL, " ");
-			char *filename = strtok(NULL, "");
+                        if (user) {
+                                strncpy(msg_info->user_name, user, USERNAME_SIZE - 1);
+                                msg_info->user_name[USERNAME_SIZE - 1] = '\0';
+                        }
+                        if (text) {
+                                strncpy(msg_info->data, text, DATA_SIZE - 1);
+                                msg_info->data[DATA_SIZE - 1] = '\0';
+                                msg_info->data[strcspn(msg_info->data, "\n")] = '\0';
+                        }
+                }
+                else if (strncmp(command, "/file", 5) == 0) {
+                        msg_info->command_type = FILE_SEND;
+                        char *user = strtok(NULL, " ");
+                        char *filename = strtok(NULL, "");
 
-			if (user) {
-				strncpy(msg_info->user_name, user, USERNAME_SIZE - 1);
-				msg_info->user_name[USERNAME_SIZE - 1] = '\0';
-			}
-			if (filename) {
-				strncpy(msg_info->file_name, filename, FILENAME_SIZE - 1);
-				msg_info->file_name[FILENAME_SIZE - 1] = '\0';
-				msg_info->file_name[strcspn(msg_info->file_name, "\n")] = '\0';
-			}
-		}
-		else if (strncmp(command, "/list", 5) == 0) {
-			msg_info->command_type = LIST;
-		}
-		else if (strncmp(command, "/quit", 5) == 0) {
-			msg_info->command_type = QUIT;
-		}
-		else {
-			msg_info->command_type = 0;
-		}
-	}
+                        if (user) {
+                                strncpy(msg_info->user_name, user, USERNAME_SIZE - 1);
+                                msg_info->user_name[USERNAME_SIZE - 1] = '\0';
+                        }
+                        if (filename) {
+                                strncpy(msg_info->file_name, filename, FILENAME_SIZE - 1);
+                                msg_info->file_name[FILENAME_SIZE - 1] = '\0';
+                                msg_info->file_name[strcspn(msg_info->file_name, "\n")] = '\0';
+                        }
+                }
+                else if (strncmp(command, "/list", 5) == 0) {
+                        msg_info->command_type = LIST;
+                }
+                else if (strncmp(command, "/quit", 5) == 0) {
+                        msg_info->command_type = QUIT;
+                }
+                else {
+                        msg_info->command_type = 0;
+                }
+        }
 }
-
-

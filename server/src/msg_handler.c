@@ -1,4 +1,3 @@
-
 /*
  * File Name: msg_handler.c
  * Author Name: Arpit Patel
@@ -6,6 +5,7 @@
  */
 
 #include <stdio.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -15,6 +15,7 @@
 #include "include/server.h"
 
 void broadcast(int index) {
+
         char buffer[BUFFER_SIZE];
         memset(buffer, 0, BUFFER_SIZE);
 
@@ -32,8 +33,8 @@ void broadcast(int index) {
                 }
         }
 
-        const char *response = found_clients ? 
-                "Your message sent to all clients successfully." : 
+        const char *response = found_clients ?
+                "Your message sent to all clients successfully." :
                 "Sorry No Clients found! other than you.";
 
         strncpy(buffer, response, BUFFER_SIZE - 1);
@@ -42,6 +43,7 @@ void broadcast(int index) {
 }
 
 void send_msg(int index) {
+
         char buffer[BUFFER_SIZE];
         memset(buffer, 0, BUFFER_SIZE);
 
@@ -53,9 +55,9 @@ void send_msg(int index) {
         printf("/msg command called from [%s], send msg [%s] to [%s].\n\n", from_username, msg, to_username);
 
         for (int client = 0; client < MAX_CLIENTS; client++) {
-                if ((client_set[client].fd != -1) && (index != client) && 
+                if ((client_set[client].fd != -1) && (index != client) &&
                     (strcmp(client_set[client].username, to_username) == 0)) {
-                        
+
                         snprintf(buffer, BUFFER_SIZE, "client [%s]: %s", from_username, msg);
                         send(client_set[client].fd, buffer, strlen(buffer), 0);
                         found_client = 1;
@@ -72,7 +74,59 @@ void send_msg(int index) {
         send(client_set[index].fd, buffer, strlen(buffer), 0);
 }
 
+void handle_file_data_transfer(int sender_index) {
+        char buffer[BUFFER_SIZE];
+        int target_client_fd = -1;
+        
+        // Find the target client
+        char *to_username = client_set[sender_index].msg_info->user_name;
+        for (int client = 0; client < MAX_CLIENTS; client++) {
+                if ((client_set[client].fd != -1) && (sender_index != client) &&
+                    (strcmp(client_set[client].username, to_username) == 0)) {
+                        target_client_fd = client_set[client].fd;
+                        break;
+                }
+        }
+        
+        if (target_client_fd == -1) {
+                const char *error_msg = "Target client disconnected during file transfer.";
+                send(client_set[sender_index].fd, error_msg, strlen(error_msg), 0);
+                return;
+        }
+        
+        // Forward file data from sender to receiver
+        uint32_t total_bytes = 0;
+        while (1) {
+                memset(buffer, 0, BUFFER_SIZE);
+                int valread = read(client_set[sender_index].fd, buffer, BUFFER_SIZE - 1);
+                
+                if (valread > 0) {
+                        buffer[valread] = '\0';
+                        
+                        // Check for end-of-file marker
+                        if (strstr(buffer, "/endfile")) {
+                                send(target_client_fd, buffer, valread, 0);
+                                break;
+                        }
+                        
+                        // Forward data to target client
+                        send(target_client_fd, buffer, valread, 0);
+                        total_bytes += valread;
+                } else {
+                        // Connection closed or error
+                        break;
+                }
+        }
+        
+        printf("File transfer completed. Total bytes: %u\n", total_bytes);
+        
+        // Send success confirmation to sender
+        const char *success_msg = "Your file sent to client successfully.";
+        send(client_set[sender_index].fd, success_msg, strlen(success_msg), 0);
+}
+
 void transfer_file(int index) {
+
         char buffer[BUFFER_SIZE];
         memset(buffer, 0, BUFFER_SIZE);
 
@@ -84,7 +138,7 @@ void transfer_file(int index) {
         printf("/file command called from [%s], send file [%s] to [%s].\n\n", from_username, file_name, to_username);
 
         for (int client = 0; client < MAX_CLIENTS; client++) {
-                if ((client_set[client].fd != -1) && (index != client) && 
+                if ((client_set[client].fd != -1) && (index != client) &&
                     (strcmp(client_set[client].username, to_username) == 0)) {
                         client_found = client_set[client].fd;
                         break;
@@ -92,36 +146,20 @@ void transfer_file(int index) {
         }
 
         if (client_found != -1) {
-                FILE *file_ptr = fopen(file_name, "r");
-                if (!file_ptr) {
-                        perror("Error opening file!");
-                        const char *file_not_found = "File Not found!";
-                        strncpy(buffer, file_not_found, BUFFER_SIZE - 1);
-                        buffer[BUFFER_SIZE - 1] = '\0';
-                        send(client_set[index].fd, buffer, strlen(buffer), 0);
-                        return;
-                }
-
+                // Notify the receiver about incoming file
                 snprintf(buffer, BUFFER_SIZE, "/file command call from client [%s] to send file [%s] to you.", from_username, file_name);
                 send(client_found, buffer, strlen(buffer), 0);
 
+                // Send acknowledgment to sender to start file transfer
                 memset(buffer, 0, BUFFER_SIZE);
-                while (fgets(buffer, BUFFER_SIZE - 1, file_ptr)) {
-                        send(client_found, buffer, strlen(buffer), 0);
-                }
-
-                const char *end_of_file = "/endfile File sent successfully";
-                strncpy(buffer, end_of_file, BUFFER_SIZE - 1);
-                buffer[BUFFER_SIZE - 1] = '\0';
-                send(client_found, buffer, strlen(buffer), 0);
-
-                fclose(file_ptr);
-                
-                const char *success_msg = "Your file sent to client successfully.";
-                strncpy(buffer, success_msg, BUFFER_SIZE - 1);
+                const char *ready_msg = "FILE_READY";
+                strncpy(buffer, ready_msg, BUFFER_SIZE - 1);
                 buffer[BUFFER_SIZE - 1] = '\0';
                 send(client_set[index].fd, buffer, strlen(buffer), 0);
-        } else {
+
+                printf("File transfer ready notification sent to sender.\n");
+        }
+        else {
                 const char *not_found_msg = "Sorry! No client found with this name.";
                 strncpy(buffer, not_found_msg, BUFFER_SIZE - 1);
                 buffer[BUFFER_SIZE - 1] = '\0';
@@ -130,20 +168,24 @@ void transfer_file(int index) {
 }
 
 void list_clients(int index) {
+
         char buffer[BUFFER_SIZE];
         memset(buffer, 0, BUFFER_SIZE);
 
         printf("/list command called from [%s].\n\n", client_set[index].username);
-        
+
         char* client_list = calloc(MAX_CLIENTS * USERNAME_SIZE + 50, sizeof(char));
+
         if (!client_list) {
+
                 const char *error_msg = "Memory allocation error.";
                 strncpy(buffer, error_msg, BUFFER_SIZE - 1);
                 buffer[BUFFER_SIZE - 1] = '\0';
                 send(client_set[index].fd, buffer, strlen(buffer), 0);
                 return;
+
         }
-        
+
         int client_found = get_current_clients(client_list, index);
 
         if (client_found) {

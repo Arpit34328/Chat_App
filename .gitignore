@@ -1,6 +1,7 @@
 # Directories to be ignored
 bin/
 build/
+lib/
 temp/
 database/
 

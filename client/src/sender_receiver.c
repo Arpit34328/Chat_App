@@ -108,11 +108,81 @@ void* handle_send(void *arg) {
         char send_buffer[BUFFER_SIZE];
 
         while (!should_exit) {
+
                 memset(send_buffer, 0, BUFFER_SIZE);
 
                 if (fgets(send_buffer, BUFFER_SIZE, stdin) == NULL) {
                         should_exit = 1;
                         break;
+                }
+
+                // Remove newline character
+                send_buffer[strcspn(send_buffer, "\n")] = '\0';
+
+                if (strncmp(send_buffer, GET_FILE, 5) == 0) {
+
+                        // Parse command: /file username filename
+                        char temp_buffer[BUFFER_SIZE];
+                        strncpy(temp_buffer, send_buffer, BUFFER_SIZE - 1);
+                        temp_buffer[BUFFER_SIZE - 1] = '\0';
+
+                        char *command = strtok(temp_buffer, " ");
+                        char *username = strtok(NULL, " ");
+                        char *file_name = strtok(NULL, " ");
+
+                        if (file_name != NULL && username != NULL) {
+
+                                FILE *file_ptr = fopen(file_name, "r");
+
+                                if (!file_ptr) {
+
+                                        perror("Error opening file!");
+                                        printf("\n\nEnter message (type '/quit'): ");
+                                        fflush(stdout);
+
+                                }
+                                else {
+                                        // First send the command to server
+                                        send(sock_fd, send_buffer, strlen(send_buffer), 0);
+
+                                        // Wait for server's ready signal
+                                        char ready_buffer[BUFFER_SIZE];
+                                        memset(ready_buffer, 0, BUFFER_SIZE);
+                                        int valread = read(sock_fd, ready_buffer, BUFFER_SIZE - 1);
+                                        
+                                        if (valread > 0) {
+                                                ready_buffer[valread] = '\0';
+                                                
+                                                if (strstr(ready_buffer, "FILE_READY")) {
+                                                        // Server is ready, start sending file content
+                                                        char file_buffer[BUFFER_SIZE];
+                                                        while (fgets(file_buffer, BUFFER_SIZE, file_ptr)) {
+                                                                send(sock_fd, file_buffer, strlen(file_buffer), 0);
+                                                        }
+                                                        
+                                                        // Send end-of-file marker
+                                                        const char *end_marker = "/endfile File sent successfully";
+                                                        send(sock_fd, end_marker, strlen(end_marker), 0);
+                                                        
+                                                        printf("File sent successfully!\n");
+                                                        printf("\nEnter message (type '/quit'): ");
+                                                        fflush(stdout);
+                                                } else {
+                                                        printf("Server response: %s\n", ready_buffer);
+                                                        printf("\nEnter message (type '/quit'): ");
+                                                        fflush(stdout);
+                                                }
+                                        }
+                                        
+                                        fclose(file_ptr);
+                                }
+                        }
+                        else {
+                                printf("Please use format: /file username filename\n");
+                                printf("\nEnter message (type '/quit'): ");
+                                fflush(stdout);
+                        }
+                        continue;
                 }
 
                 if (send(sock_fd, send_buffer, strlen(send_buffer), 0) < 0) {
@@ -121,7 +191,7 @@ void* handle_send(void *arg) {
                         break;
                 }
 
-                if (strncmp(send_buffer, "/quit", 5) == 0) {
+                if (strncmp(send_buffer, QUIT, 5) == 0) {
                         should_exit = 1;
                         break;
                 }

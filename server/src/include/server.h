@@ -25,6 +25,12 @@ typedef enum {
         QUIT = 5
 } CommandType;
 
+// Client state enum for file transfer management
+typedef enum {
+        CLIENT_IDLE = 0,
+        CLIENT_SENDING_FILE = 1
+} ClientState;
+
 typedef struct {
         CommandType command_type;
         char user_name[USERNAME_SIZE];
@@ -38,6 +44,7 @@ typedef struct {
         uint16_t port;
         char username[USERNAME_SIZE];
         MsgInfo *msg_info;
+        ClientState state;
 } ClientInfo;
 
 // Function declarations
@@ -52,6 +59,7 @@ void input_parser(const char *input, MsgInfo *msg_info);
 void broadcast(int index);
 void send_msg(int index);
 void transfer_file(int index);
+void handle_file_data_transfer(int sender_index);
 void list_clients(int index);
 void quit_client(int index);
 
@@ -60,4 +68,3 @@ extern ClientInfo *client_set;
 extern int client_counter;
 
 #endif // SERVER_H
-
