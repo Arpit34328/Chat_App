@@ -1,4 +1,4 @@
-# Chat Application - TCP Implementation
+# Chat Application
 
 A multi-client TCP chat server and client implementation in C, supporting real-time messaging, file transfer, and client management.
 
@@ -148,7 +148,7 @@ make all
 Enter message (type '/quit'): Hello everyone!
 Server: Your message sent to all clients successfully.
 
-Enter message (type '/quit'): /msg 166_Pujan Private message for you
+Enter message (type '/quit'): /msg 166551_Pujan Private message for you
 Server: Your message sent to client successfully.
 
 Enter message (type '/quit'): /file 166806_Aarnav sample.txt
@@ -156,7 +156,7 @@ Server: Your file sent to client successfully.
 
 Enter message (type '/quit'): /list
 Server: List of All Clients:
-166_Pujan
+166551_Pujan
 166806_Aarnav
 
 Enter message (type '/quit'): /quit
@@ -232,6 +232,15 @@ Server: Good Bye, 166967_Arpit.
 ### Key Data Structures
 
 ```c
+// Command types using enum for better type safety
+typedef enum {
+        BROADCAST = 1,
+        MSG = 2,
+        FILE_SEND = 3,
+        LIST = 4,
+        QUIT = 5
+} CommandType;
+
 // Server-side client information
 typedef struct {
     int fd;                          // File descriptor
@@ -326,11 +335,7 @@ make CFLAGS="-Wall -g -DDEBUG -Isrc/include"
 
 **Arpit Patel**
 - Created: June 2025
-- Email: [Contact through NetBridge Solutions]
-
-## 📄 License
-
-This project is part of NetBridge Solutions. Please refer to the organization's licensing terms.
+- Email: arpit.patel@einfochips.com
 
 ---
 
@@ -344,4 +349,4 @@ This project is part of NetBridge Solutions. Please refer to the organization's 
 - ✅ Graceful connection handling
 - ✅ Thread-safe client implementation
 
-For questions, issues, or contributions, please contact the development team at NetBridge Solutions.# NetBridge_Solutions
+For questions, issues, or contributions, please contact the Arpit Patel.
